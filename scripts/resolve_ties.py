@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from build_tie_review import CLOSED, DETAILS, TIE
+from build_tie_review import CLOSED, DETAILS, MAIN, TIE, to_review
 
 POSITIVE = {c: ("Y", "N") if c == "has_gender_stereotype" else ("True", "False") for c in DETAILS}
 
@@ -25,40 +25,36 @@ def read_csv(path):
 def read_expert(path, labels):
     """Return ({verse_id: "M"/"NM"}, {(verse_id, column): bool}, problems) for one workbook."""
     main, details, problems = {}, {}, []
-    tied = labels["is_misogynistic"].eq(TIE)
-    expected = {"Misoginia": labels[tied],
-                "Tipos": labels[labels["is_misogynistic"].eq("M") & labels[list(DETAILS)].eq(TIE).any(axis=1)]}
-    for tab, verses in expected.items():
-        sheet = pd.read_excel(path, sheet_name=tab, dtype=str, keep_default_na=False)
-        sheet = sheet.apply(lambda s: s.str.strip())
-        sheet = sheet[sheet["verse_id"].ne("")]
-        if sheet["verse_id"].duplicated().any() or set(sheet["verse_id"]) != set(verses["verse_id"]):
-            problems.append(f"{path.name} [{tab}]: rows were added, removed or duplicated")
-            continue
-        sheet = sheet.set_index("verse_id")
-        for verse in verses.itertuples():
-            row, where = sheet.loc[verse.verse_id], f"{path.name} [{tab}] {verse.verse_id}"
-            answers = {c: row[name] for c, name in DETAILS.items()}
-            if any(a not in ("Sí", "No", "", CLOSED) for a in answers.values()):
-                problems.append(f"{where}: unexpected value")
-            elif tab == "Tipos":
-                for c in DETAILS:
-                    if getattr(verse, c) == TIE:
-                        if answers[c] not in ("Sí", "No"):
-                            problems.append(f"{where}: {c} is empty")
-                        details[verse.verse_id, c] = answers[c] == "Sí"
-            elif row["M / NM"] == "NM":
-                main[verse.verse_id] = "NM"
-                if any(answers.values()):
-                    problems.append(f"{where}: NM with types filled in")
-            elif row["M / NM"] == "M":
-                main[verse.verse_id] = "M"
-                types = [c for c in DETAILS if c != "has_gender_stereotype"]
-                if not any(answers[c] == "Sí" for c in types) or answers["has_gender_stereotype"] == "":
-                    problems.append(f"{where}: M without a type or without stereotype")
-                details |= {(verse.verse_id, c): answers[c] == "Sí" for c in DETAILS}
-            else:
-                problems.append(f"{where}: M / NM is empty")
+    ties, only_details = to_review(labels)
+    verses = pd.concat([ties, only_details])
+    sheet = pd.read_excel(path, dtype=str, keep_default_na=False).apply(lambda s: s.str.strip())
+    sheet = sheet[sheet["verse_id"].ne("")]
+    if sheet["verse_id"].duplicated().any() or set(sheet["verse_id"]) != set(verses["verse_id"]):
+        return main, details, [f"{path.name}: rows were added, removed or duplicated"]
+    sheet = sheet.set_index("verse_id")
+    for verse in verses.itertuples():
+        row, where = sheet.loc[verse.verse_id], f"{path.name} {verse.verse_id}"
+        answers = {c: row[name] for c, name in DETAILS.items()}
+        if any(a not in ("Sí", "No", "", CLOSED) for a in answers.values()):
+            problems.append(f"{where}: unexpected value")
+        elif verse.is_misogynistic != TIE:
+            for c in DETAILS:
+                if getattr(verse, c) == TIE:
+                    if answers[c] not in ("Sí", "No"):
+                        problems.append(f"{where}: {DETAILS[c]} is empty")
+                    details[verse.verse_id, c] = answers[c] == "Sí"
+        elif row[MAIN] == "NM":
+            main[verse.verse_id] = "NM"
+            if any(answers.values()):
+                problems.append(f"{where}: NM with types filled in")
+        elif row[MAIN] == "M":
+            main[verse.verse_id] = "M"
+            types = [c for c in DETAILS if c != "has_gender_stereotype"]
+            if not any(answers[c] == "Sí" for c in types) or answers["has_gender_stereotype"] == "":
+                problems.append(f"{where}: M without a type or without stereotype")
+            details |= {(verse.verse_id, c): answers[c] == "Sí" for c in DETAILS}
+        else:
+            problems.append(f"{where}: {MAIN} is empty")
     return main, details, problems
 
 
