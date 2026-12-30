@@ -44,6 +44,7 @@ Run in order; each is self-contained and reads from `data/`.
 | `03_songs_metadata_eda.ipynb` | 14-section audit of the 84-column metadata: enrichment coverage, genres, artist demographics, misogyny over time, train/test integrity. |
 | `04_verse_statistics.ipynb` | Verses per song and verse length; cross-validates `wide.csv` against the annotation export. |
 | `05_annotation_time_splits.ipynb` | Builds three disjoint, stratified ~10% splits for timing annotation work. |
+| `2027/01_aggregate_annotations.ipynb` | Aggregates `data/2027/etiquetas_unidas.csv` into one majority-vote label per verse; documents the voting rules. |
 
 Notebooks resolve `data/` with `DATA = Path("../data") if Path("../data").exists()
 else Path("data")`, so they run both from `notebooks/` and from the repo root.
