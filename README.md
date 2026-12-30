@@ -45,6 +45,7 @@ Run in order; each is self-contained and reads from `data/`.
 | `04_verse_statistics.ipynb` | Verses per song and verse length; cross-validates `wide.csv` against the annotation export. |
 | `05_annotation_time_splits.ipynb` | Builds three disjoint, stratified ~10% splits for timing annotation work. |
 | `2027/01_aggregate_annotations.ipynb` | Aggregates `data/2027/etiquetas_unidas.csv` into one majority-vote label per verse; documents the voting rules. |
+| `2027/02_final_labels_v2.ipynb` | Fills the 3,476 missing votes with Claude Sonnet pseudo-labels, re-aggregates, and reports agreement with and without them. |
 
 Notebooks resolve `data/` with `DATA = Path("../data") if Path("../data").exists()
 else Path("data")`, so they run both from `notebooks/` and from the repo root.
