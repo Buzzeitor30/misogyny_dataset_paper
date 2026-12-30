@@ -14,3 +14,5 @@ models/
 
 # cached song embeddings from notebook 06 (regenerable)
 /data/cache/
+
+.claude
