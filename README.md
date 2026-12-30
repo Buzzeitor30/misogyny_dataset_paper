@@ -69,6 +69,19 @@ uv run python scripts/majority_vote.py --model_name Qwen/Qwen3-8B
 (accuracy, per-class P/R/F1, macro-F1, confusion counts) and writes the vote table.
 Pass `--help` to either for the full options.
 
+Settling the ties in `data/2027/etiquetas_finales_v2.csv` with three expert annotators:
+
+```bash
+# One blank workbook per expert, in data/2027/desempate/ (upload to Google Sheets)
+uv run python scripts/build_tie_review.py
+
+# After replacing them with the completed .xlsx downloads, same file names
+uv run python scripts/resolve_ties.py
+```
+
+`resolve_ties.py` writes `etiquetas_finales_v2_resueltas.csv` and the experts' agreement
+(`concordancia_expertos.csv`), and stops without writing if any answer is missing.
+
 Two auxiliary lookup scripts, neither wired into the pipeline above, need API
 credentials:
 
